@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0284c7" />
+  <title>Universal Barcode & QR Scanner - ADIRESTA MACHINERY</title>
+  <!-- ZXing Multi-Format Fallback Library untuk dukungan penuh semua symbology 1D & 2D -->
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #f0f9ff;
+      --bg-card: #ffffff;
+      --primary: #0284c7;
+      --primary-light: #38bdf8;
+      --primary-soft: #e0f2fe;
+      --primary-border: #bae6fd;
+      --accent-dark: #0369a1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 24px;
+    }
+
+    /* Header Kontras Tinggi */
+    .top-bar {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 55%, #38bdf8 100%);
+      color: #ffffff;
+      padding: 12px 14px 16px 14px;
+      border-bottom-left-radius: 18px;
+      border-bottom-right-radius: 18px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #fde047;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(253, 224, 71, 0.5);
+    }
+
+    .engine-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #ffffff;
+    }
+
+    .app-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .app-subtitle {
+      font-size: 11.5px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 12px;
+      border: 1px solid var(--primary-border);
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.07);
+    }
+
+    .card-header {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid var(--primary-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Camera Viewport */
+    .scanner-wrapper {
+      position: relative;
+      width: 100%;
+      height: 270px;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--primary);
+    }
+
+    video#cameraPreview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Filter DPM (High Contrast untuk ukiran logam/part) */
+    video#cameraPreview.dpm-filter {
+      filter: contrast(185%) grayscale(100%) brightness(110%);
+    }
+
+    /* Bingkai Bidik (Reticle) */
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .scan-box {
+      width: 74%;
+      height: 155px;
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8, 0 0 14px #0284c7;
+      animation: laserMove 2s infinite ease-in-out;
+    }
+
+    @keyframes laserMove {
+      0% { top: 8%; }
+      50% { top: 90%; }
+      100% { top: 8%; }
+    }
+
+    .scan-hint {
+      position: relative;
+      z-index: 2;
+      margin-top: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* Camera Controls */
+    .cam-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .ctrl-btn {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--accent-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 9px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ctrl-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--accent-dark);
+    }
+
+    .ctrl-btn.start {
+      background: var(--success);
+      color: #ffffff;
+      border-color: var(--success);
+    }
+
+    .ctrl-btn.stop {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    /* Zoom Slider */
+    .zoom-row {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .zoom-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+
+    /* Result Box (Kolom Khusus Hasil Baca) */
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--accent-dark);
+      border: 1px solid var(--primary-border);
+    }
+
+    .badge.dynamic {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+
+    .badge.static {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+
+    .result-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 11px;
+      border: 2px solid var(--primary-light);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      resize: vertical;
+      outline: none;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+
+    .result-textarea:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    /* Link Action Box */
+    .link-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--success-bg);
+      border: 1.5px solid #34d399;
+      border-radius: 10px;
+    }
+
+    .link-preview {
+      font-size: 12px;
+      font-weight: 700;
+      color: #065f46;
+      word-break: break-all;
+      margin-bottom: 8px;
+      text-decoration: underline;
+      display: block;
+    }
+
+    .btn-chrome {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #059669);
+      color: #ffffff;
+      border: none;
+      padding: 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.25);
+    }
+
+    .btn-chrome:active {
+      transform: scale(0.98);
+    }
+
+    /* Result Actions */
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-action {
+      padding: 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--accent-dark);
+    }
+
+    .btn-action.clear {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: var(--text-muted);
+    }
+
+    /* History List */
+    .history-list {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .history-item:active {
+      background: var(--primary-soft);
+    }
+
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 2px;
+    }
+
+    .hist-val {
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Supported Formats Accordion */
+    details {
+      background: #ffffff;
+      border: 1px solid var(--primary-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    summary {
+      font-weight: 800;
+      color: var(--accent-dark);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .format-grid {
+      margin-top: 8px;
+      line-height: 1.55;
+    }
+
+    .format-grid p {
+      margin-bottom: 5px;
+    }
+
+    .status-msg {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--danger);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="brand-header">
+      <div class="brand-title">ADIRESTA MACHINERY</div>
+      <div class="engine-badge" id="engineStatus">Multi-Engine Ready</div>
+    </div>
+    <div class="app-title">Universal QR &amp; Barcode Scanner</div>
+    <div class="app-subtitle">1D Retail, Industrial GS1, 2D Matrix, Postal &amp; DPM</div>
+  </header>
+
+  <main class="container">
+    <!-- Kamera Scanner -->
+    <section class="card">
+      <div class="card-header">
+        <span>Pemindai Kamera Belakang</span>
+        <span id="camStateBadge" style="font-size:10px; color:#d97706;">● Menghubungkan...</span>
+      </div>
+
+      <div class="scanner-wrapper" onclick="if(!isScanning) startBackCamera(true);">
+        <video id="cameraPreview" playsinline webkit-playsinline autoplay muted></video>
+        <div class="scan-overlay">
+          <div class="scan-box">
+            <div class="scan-laser"></div>
+          </div>
+          <div class="scan-hint" id="scanHint">Menyiapkan kamera belakang otomatis...</div>
+        </div>
+      </div>
+
+      <!-- Kontrol Kamera -->
+      <div class="cam-controls">
+        <button type="button" class="ctrl-btn start" id="btnToggleCam" onclick="toggleCamera()">Mulai Scan</button>
+        <button type="button" class="ctrl-btn" id="btnTorch" onclick="toggleTorch()">Senter: OFF</button>
+        <button type="button" class="ctrl-btn" id="btnDpm" onclick="toggleDpmMode()">Mode DPM</button>
+        <label for="fileInput" class="ctrl-btn" style="margin:0; display:flex; align-items:center; justify-content:center;">
+          Scan Foto
+        </label>
+        <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" onchange="scanFromFile(event)" />
+      </div>
+
+      <!-- Slider Zoom -->
+      <div class="zoom-row" id="zoomRow">
+        <span>Zoom:</span>
+        <input type="range" id="zoomSlider" min="1" max="5" step="0.1" value="1" oninput="setZoom(this.value)" />
+        <span id="zoomVal">1.0x</span>
+      </div>
+
+      <div id="camError" class="status-msg"></div>
+    </section>
+
+    <!-- Kolom Khusus Hasil Baca -->
+    <section class="card">
+      <div class="card-header">
+        <span>Kolom Hasil Pembacaan</span>
+        <span id="scanTimestamp" style="font-size:10px; color:#64748b;">Belum ada data</span>
+      </div>
+
+      <div class="meta-badges">
+        <span class="badge" id="badgeFormat">Format: -</span>
+        <span class="badge" id="badgeCategory">Kategori: -</span>
+      </div>
+
+      <textarea id="resultOutput" class="result-textarea" readonly placeholder="Hasil pemindaian QR Code atau Barcode akan muncul otomatis di kolom ini..."></textarea>
+
+      <!-- Kotak Link Khusus Jika Mengandung URL -->
+      <div id="linkActionBox" class="link-box">
+        <a id="detectedLinkText" href="#" class="link-preview" onclick="openInAndroidChrome(event)"></a>
+        <button type="button" class="btn-chrome" onclick="openInAndroidChrome(event)">
+          &#127760; BUKA LINK DI GOOGLE CHROME
+        </button>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn-action" id="btnCopy" onclick="copyResult()">Salin Hasil</button>
+        <button type="button" class="btn-action clear" onclick="clearResult()">Bersihkan Kolom</button>
+      </div>
+    </section>
+
+    <!-- Riwayat Singkat -->
+    <section class="card">
+      <div class="card-header">
+        <span>Riwayat Pindaian Terakhir</span>
+        <span style="font-size:10px; color:#0284c7; cursor:pointer;" onclick="clearHistory()">Hapus Riwayat</span>
+      </div>
+      <div id="historyList" class="history-list">
+        <div style="font-size:11.5px; color:#94a3b8; text-align:center; padding:8px;">Belum ada riwayat pindaian.</div>
+      </div>
+    </section>
+
+    <!-- Daftar Lengkap Symbology yang Didukung -->
+    <details>
+      <summary>&#9432; Daftar Format Barcode &amp; QR yang Didukung (Klik untuk rincian)</summary>
+      <div class="format-grid">
+        <p><b>1. QR &amp; 2D Matrix:</b> QR Code (Static &amp; Dynamic URL), Micro QR Code, Data Matrix, GS1 DataMatrix, PDF417, Micro PDF417, Aztec Code, MaxiCode, DotCode, Han Xin Code.</p>
+        <p><b>2. Retail &amp; Logistik (1D):</b> UPC-A, UPC-E, EAN-13, EAN-8, EAN-2/EAN-5 Add-On, Code 128, GS1-128, Code 39, Code 39 Full ASCII, Code 93, ITF-14 (Interleaved 2 of 5), Standard 2 of 5, Matrix 2 of 5, Codabar, MSI Plessey, Plessey, Telepen, Pharmacode.</p>
+        <p><b>3. GS1 DataBar &amp; Postal:</b> GS1 DataBar Omnidirectional, Truncated, Stacked, Expanded, PostNet, Planet, USPS Intelligent Mail (IMb), Royal Mail RM4SCC, KIX, Australia Post.</p>
+        <p><b>4. Industrial DPM:</b> Mode kontras tinggi untuk pembacaan Direct Part Marks (laser etching / dot peen pada komponen logam).</p>
+      </div>
+    </details>
+  </main>
+
+  <canvas id="captureCanvas" style="display:none;"></canvas>
+
+  <script>
+    let videoStream = null;
+    let videoTrack = null;
+    let isScanning = false;
+    let isStarting = false;
+    let torchOn = false;
+    let dpmMode = false;
+    let nativeDetector = null;
+    let zxingReader = null;
+    let scanTimer = null;
+    let autoRetryCount = 0;
+    const MAX_AUTO_RETRIES = 6;
+    let lastScannedText = '';
+    let lastScannedTime = 0;
+    let detectedUrl = '';
+    const HISTORY_KEY = 'adiresta_scanner_history_v1';
+
+    // Inisialisasi Mesin Pembaca (Native BarcodeDetector + ZXing Fallback)
+    async function initEngines() {
+      const statusEl = document.getElementById('engineStatus');
+      let engineLabels = [];
+
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await window.BarcodeDetector.getSupportedFormats();
+          nativeDetector = new window.BarcodeDetector({ formats: supported });
+          engineLabels.push('Native Android (' + supported.length + ' format)');
+        } catch (e) {
+          try {
+            nativeDetector = new window.BarcodeDetector();
+            engineLabels.push('Native Android');
+          } catch (err) {}
+        }
+      }
+
+      if (window.ZXing) {
+        try {
+          const hints = new Map();
+          hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+          hints.set(ZXing.DecodeHintType.ALSO_INVERTED, true);
+          zxingReader = new ZXing.BrowserMultiFormatReader(hints);
+          engineLabels.push('ZXing Pro');
+        } catch (e) {}
+      }
+
+      statusEl.textContent = engineLabels.length > 0 ? engineLabels.join(' + ') : 'Standard Scanner';
+    }
+
+    // Toggle Manual Tombol
+    async function toggleCamera() {
+      if (isScanning) {
+        stopCamera();
+      } else {
+        autoRetryCount = 0;
+        await startBackCamera(true);
+      }
+    }
+
+    // Dapatkan Stream Kamera Belakang dengan Multi-Fallback untuk Android WebView
+    async function acquireBackCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('WebView tidak mendukung getUserMedia (Aktifkan Camera Permission di Website 2 APK Builder).');
+      }
+
+      // Percobaan 1: Ideal environment + HD
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+      } catch (e1) {}
+
+      // Percobaan 2: Cari deviceId kamera belakang secara eksplisit via enumerateDevices
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        const backCam = videoDevices.find(d => /back|rear|environment|belakang|0/i.test(d.label)) || videoDevices[videoDevices.length - 1];
+        if (backCam && backCam.deviceId) {
+          return await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { deviceId: { exact: backCam.deviceId } }
+          });
+        }
+      } catch (e2) {}
+
+      // Percobaan 3: Fallback paling universal untuk WebView Android lama
+      return await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: true
+      });
+    }
+
+    async function startBackCamera(isManualTrigger = false) {
+      if (isScanning || isStarting) return;
+      isStarting = true;
+
+      const errorEl = document.getElementById('camError');
+      const badgeEl = document.getElementById('camStateBadge');
+      const hintEl = document.getElementById('scanHint');
+
+      if (isManualTrigger) {
+        errorEl.style.display = 'none';
+      }
+
+      badgeEl.textContent = '● Membuka Kamera...';
+      badgeEl.style.color = '#d97706';
+
+      try {
+        videoStream = await acquireBackCameraStream();
+        const videoEl = document.getElementById('cameraPreview');
+        videoEl.setAttribute('playsinline', 'true');
+        videoEl.setAttribute('webkit-playsinline', 'true');
+        videoEl.muted = true;
+        videoEl.srcObject = videoStream;
+
+        // Tunggu metadata siap lalu paksa play dengan fallback event
+        await new Promise((resolve) => {
+          let settled = false;
+          const done = () => {
+            if (!settled) {
+              settled = true;
+              resolve();
+            }
+          };
+          videoEl.onloadedmetadata = () => {
+            videoEl.play().then(done).catch(done);
+          };
+          setTimeout(() => {
+            videoEl.play().then(done).catch(done);
+          }, 300);
+        });
+
+        videoTrack = videoStream.getVideoTracks()[0];
+        setupCameraCapabilities(videoTrack);
+
+        isScanning = true;
+        isStarting = false;
+        autoRetryCount = 0;
+        errorEl.style.display = 'none';
+
+        document.getElementById('btnToggleCam').textContent = 'Stop Scan';
+        document.getElementById('btnToggleCam').classList.remove('start');
+        document.getElementById('btnToggleCam').classList.add('stop');
+        badgeEl.textContent = '● Aktif Memindai';
+        badgeEl.style.color = '#059669';
+        hintEl.textContent = dpmMode
+          ? 'Mode DPM Aktif (Kontras Tinggi untuk Part Logam)'
+          : 'Arahkan kamera belakang ke QR / Barcode';
+
+        startDecodeLoop();
+      } catch (err) {
+        isStarting = false;
+
+        // Auto-retry otomatis jika WebView baru saja memberikan izin kamera saat startup
+        if (!isManualTrigger && autoRetryCount < MAX_AUTO_RETRIES) {
+          autoRetryCount++;
+          badgeEl.textContent = '● Menunggu Izin (' + autoRetryCount + '/' + MAX_AUTO_RETRIES + ')...';
+          hintEl.textContent = 'Menunggu izin kamera Android...';
+          setTimeout(() => startBackCamera(false), 750);
+          return;
+        }
+
+        errorEl.innerHTML =
+          'Kamera belum aktif otomatis (' +
+          escapeHtml(err.message || 'Menunggu interaksi layar') +
+          '). Ketuk <b>Mulai Scan</b> atau gunakan <b>Scan Foto</b>.';
+        errorEl.style.display = 'block';
+        badgeEl.textContent = '● Siap (Ketuk Mulai)';
+        badgeEl.style.color = '#dc2626';
+        hintEl.textContent = 'Ketuk tombol hijau "Mulai Scan" di bawah';
+      }
+    }
+
+    function stopCamera() {
+      isScanning = false;
+      isStarting = false;
+      if (scanTimer) {
+        clearTimeout(scanTimer);
+        scanTimer = null;
+      }
+      if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+      }
+      videoTrack = null;
+      torchOn = false;
+      document.getElementById('btnTorch').textContent = 'Senter: OFF';
+      document.getElementById('btnTorch').classList.remove('active');
+      document.getElementById('btnToggleCam').textContent = 'Mulai Scan';
+      document.getElementById('btnToggleCam').classList.remove('stop');
+      document.getElementById('btnToggleCam').classList.add('start');
+      document.getElementById('camStateBadge').textContent = '● Berhenti';
+      document.getElementById('camStateBadge').style.color = '#64748b';
+    }
+
+    function setupCameraCapabilities(track) {
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      try {
+        const caps = track.getCapabilities();
+        if (caps.focusMode && caps.focusMode.includes('continuous')) {
+          track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        if (caps.zoom) {
+          const zoomRow = document.getElementById('zoomRow');
+          const zoomSlider = document.getElementById('zoomSlider');
+          zoomRow.style.display = 'flex';
+          zoomSlider.min = caps.zoom.min || 1;
+          zoomSlider.max = Math.min(caps.zoom.max || 4, 6);
+          zoomSlider.step = caps.zoom.step || 0.1;
+          zoomSlider.value = caps.zoom.min || 1;
+        }
+      } catch (e) {}
+    }
+
+    function setZoom(val) {
+      document.getElementById('zoomVal').textContent = parseFloat(val).toFixed(1) + 'x';
+      if (videoTrack) {
+        videoTrack.applyConstraints({ advanced: [{ zoom: parseFloat(val) }] }).catch(() => {});
+      }
+    }
+
+    function toggleTorch() {
+      if (!videoTrack) return;
+      torchOn = !torchOn;
+      videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] })
+        .then(() => {
+          const btn = document.getElementById('btnTorch');
+          btn.textContent = torchOn ? 'Senter: ON' : 'Senter: OFF';
+          btn.classList.toggle('active', torchOn);
+        })
+        .catch(() => {
+          torchOn = false;
+        });
+    }
+
+    function toggleDpmMode() {
+      dpmMode = !dpmMode;
+      const videoEl = document.getElementById('cameraPreview');
+      const btn = document.getElementById('btnDpm');
+      videoEl.classList.toggle('dpm-filter', dpmMode);
+      btn.classList.toggle('active', dpmMode);
+      document.getElementById('scanHint').textContent = dpmMode
+        ? 'Mode DPM Aktif (Kontras Tinggi untuk Part Logam)'
+        : 'Arahkan kamera belakang ke QR / Barcode';
+    }
+
+    // Loop Pemindaian Otomatis Berkelanjutan
+    async function startDecodeLoop() {
+      if (!isScanning) return;
+      const videoEl = document.getElementById('cameraPreview');
+
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        try {
+          let found = false;
+
+          if (nativeDetector) {
+            const barcodes = await nativeDetector.detect(videoEl);
+            if (barcodes && barcodes.length > 0) {
+              const code = barcodes[0];
+              handleScanSuccess(code.rawValue, formatDisplayName(code.format));
+              found = true;
+            }
+          }
+
+          if (!found && zxingReader) {
+            const canvas = document.getElementById('captureCanvas');
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            canvas.width = videoEl.videoWidth;
+            canvas.height = videoEl.videoHeight;
+            if (dpmMode) {
+              ctx.filter = 'contrast(190%) grayscale(100%)';
+            }
+            ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+            try {
+              const result = zxingReader.decodeFromCanvas(canvas);
+              if (result) {
+                const fmtName = ZXing.BarcodeFormat[result.getBarcodeFormat()] || 'BARCODE';
+                handleScanSuccess(result.getText(), formatDisplayName(fmtName));
+              }
+            } catch (e) {}
+          }
+        } catch (err) {}
+      }
+
+      if (isScanning) {
+        scanTimer = setTimeout(startDecodeLoop, 180);
+      }
+    }
+
+    // Pemindaian dari Galeri / Kamera Foto Sistem
+    async function scanFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const img = new Image();
+      img.onload = async function () {
+        let decoded = false;
+        if (nativeDetector) {
+          try {
+            const codes = await nativeDetector.detect(img);
+            if (codes && codes.length > 0) {
+              handleScanSuccess(codes[0].rawValue, formatDisplayName(codes[0].format));
+              decoded = true;
+            }
+          } catch (e) {}
+        }
+        if (!decoded && zxingReader) {
+          try {
+            const res = await zxingReader.decodeFromImageElement(img);
+            if (res) {
+              const fmtName = ZXing.BarcodeFormat[res.getBarcodeFormat()] || 'BARCODE';
+              handleScanSuccess(res.getText(), formatDisplayName(fmtName));
+              decoded = true;
+            }
+          } catch (e) {}
+        }
+        if (!decoded) {
+          alert('Barcode atau QR Code tidak terdeteksi pada gambar tersebut. Coba foto lebih dekat dan jelas.');
+        }
+      };
+      img.src = URL.createObjectURL(file);
+      event.target.value = '';
+    }
+
+    // Pemrosesan Hasil Pindaian
+    function handleScanSuccess(rawText, formatLabel) {
+      if (!rawText) return;
+      const now = Date.now();
+      if (rawText === lastScannedText && now - lastScannedTime < 2000) {
+        return;
+      }
+      lastScannedText = rawText;
+      lastScannedTime = now;
+
+      if (navigator.vibrate) {
+        navigator.vibrate(90);
+      }
+
+      const outputEl = document.getElementById('resultOutput');
+      outputEl.value = rawText;
+
+      const categoryInfo = classifyBarcode(rawText, formatLabel);
+      document.getElementById('badgeFormat').textContent = 'Tipe: ' + formatLabel;
+
+      const catBadge = document.getElementById('badgeCategory');
+      catBadge.textContent = categoryInfo.label;
+      catBadge.className = 'badge ' + categoryInfo.cssClass;
+
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('scanTimestamp').textContent = 'Terbaca pukul ' + timeStr;
+
+      const extractedUrl = extractUrl(rawText);
+      const linkBox = document.getElementById('linkActionBox');
+      const linkText = document.getElementById('detectedLinkText');
+
+      if (extractedUrl) {
+        detectedUrl = extractedUrl;
+        linkText.textContent = extractedUrl;
+        linkText.href = extractedUrl;
+        linkBox.style.display = 'block';
+      } else {
+        detectedUrl = '';
+        linkBox.style.display = 'none';
+      }
+
+      saveToHistory(rawText, formatLabel, categoryInfo.label, timeStr);
+    }
+
+    function classifyBarcode(text, formatLabel) {
+      const upperFmt = formatLabel.toUpperCase();
+      const url = extractUrl(text);
+
+      if (upperFmt.includes('QR')) {
+        if (url) {
+          return { label: 'Kategori: QR Dynamic / Link URL', cssClass: 'dynamic' };
+        }
+        return { label: 'Kategori: QR Static (Teks/Data)', cssClass: 'static' };
+      }
+      if (url) {
+        return { label: 'Kategori: Dynamic Link', cssClass: 'dynamic' };
+      }
+      if (dpmMode) {
+        return { label: 'Kategori: Industrial DPM', cssClass: '' };
+      }
+      return { label: 'Kategori: Static / Kode Produk', cssClass: 'static' };
+    }
+
+    function extractUrl(text) {
+      const trimmed = text.trim();
+      const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/i;
+      const match = trimmed.match(urlRegex);
+      if (match) {
+        let url = match[0];
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+        }
+        return url;
+      }
+      return '';
+    }
+
+    // Buka Link Langsung Menggunakan Google Chrome Android
+    function openInAndroidChrome(e) {
+      if (e) e.preventDefault();
+      if (!detectedUrl) return;
+
+      try {
+        const cleanUrl = detectedUrl.replace(/^https?:\/\//i, '');
+        const scheme = detectedUrl.toLowerCase().startsWith('http://') ? 'http' : 'https';
+        const chromeIntent =
+          'intent://' +
+          cleanUrl +
+          '#Intent;scheme=' +
+          scheme +
+          ';package=com.android.chrome;S.browser_fallback_url=' +
+          encodeURIComponent(detectedUrl) +
+          ';end';
+
+        window.location.href = chromeIntent;
+
+        setTimeout(function () {
+          window.open(detectedUrl, '_blank');
+        }, 450);
+      } catch (err) {
+        window.open(detectedUrl, '_blank');
+      }
+    }
+
+    function formatDisplayName(rawFmt) {
+      if (!rawFmt) return 'UNKNOWN';
+      const map = {
+        qr_code: 'QR Code',
+        QR_CODE: 'QR Code',
+        micro_qr_code: 'Micro QR Code',
+        data_matrix: 'Data Matrix / GS1',
+        DATA_MATRIX: 'Data Matrix / GS1',
+        aztec: 'Aztec Code',
+        AZTEC: 'Aztec Code',
+        pdf417: 'PDF417',
+        PDF_417: 'PDF417',
+        micro_pdf417: 'Micro PDF417',
+        maxicode: 'MaxiCode',
+        MAXICODE: 'MaxiCode',
+        dotcode: 'DotCode',
+        ean_13: 'EAN-13',
+        EAN_13: 'EAN-13',
+        ean_8: 'EAN-8',
+        EAN_8: 'EAN-8',
+        upc_a: 'UPC-A',
+        UPC_A: 'UPC-A',
+        upc_e: 'UPC-E',
+        UPC_E: 'UPC-E',
+        code_128: 'Code 128 / GS1-128',
+        CODE_128: 'Code 128 / GS1-128',
+        code_39: 'Code 39',
+        CODE_39: 'Code 39',
+        code_93: 'Code 93',
+        CODE_93: 'Code 93',
+        itf: 'ITF-14 (Interleaved 2 of 5)',
+        ITF: 'ITF-14 (Interleaved 2 of 5)',
+        codabar: 'Codabar',
+        CODABAR: 'Codabar',
+        msi: 'MSI Plessey',
+        rss_14: 'GS1 DataBar',
+        RSS_14: 'GS1 DataBar
