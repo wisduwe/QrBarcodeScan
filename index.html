@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0284c7" />
   <title>Universal Barcode & QR Scanner - ADIRESTA MACHINERY</title>
-  <!-- ZXing Multi-Format Fallback Library untuk dukungan penuh semua symbology 1D & 2D -->
+  <!-- ZXing Multi-Format Library untuk dukungan penuh semua symbology 1D & 2D -->
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
     :root {
@@ -62,16 +62,16 @@
       letter-spacing: 1.2px;
       text-transform: uppercase;
       color: #fde047;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.55);
       padding: 4px 10px;
       border-radius: 6px;
-      border: 1px solid rgba(253, 224, 71, 0.5);
+      border: 1px solid rgba(253, 224, 71, 0.6);
     }
 
     .engine-badge {
       font-size: 10px;
       font-weight: 700;
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.22);
       padding: 3px 8px;
       border-radius: 6px;
       color: #ffffff;
@@ -85,7 +85,7 @@
 
     .app-subtitle {
       font-size: 11.5px;
-      opacity: 0.92;
+      opacity: 0.94;
       margin-top: 2px;
     }
 
@@ -124,7 +124,7 @@
     .scanner-wrapper {
       position: relative;
       width: 100%;
-      height: 270px;
+      height: 275px;
       background: #0f172a;
       border-radius: 12px;
       overflow: hidden;
@@ -136,6 +136,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      background: #0f172a;
     }
 
     /* Filter DPM (High Contrast untuk ukiran logam/part) */
@@ -157,7 +158,7 @@
     .scan-box {
       width: 74%;
       height: 155px;
-      border: 2px solid rgba(56, 189, 248, 0.85);
+      border: 2px solid rgba(56, 189, 248, 0.9);
       border-radius: 12px;
       box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42);
       position: relative;
@@ -187,9 +188,53 @@
       font-size: 11px;
       font-weight: 700;
       color: #ffffff;
-      background: rgba(15, 23, 42, 0.75);
-      padding: 4px 10px;
+      background: rgba(15, 23, 42, 0.82);
+      padding: 4px 11px;
       border-radius: 20px;
+      text-align: center;
+      max-width: 92%;
+    }
+
+    /* Overlay Tombol Aktivasi Langsung saat Kamera Belum Aktif */
+    .tap-to-start-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .btn-big-cam {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      border: 2px solid #a7f3d0;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-big-cam:active {
+      transform: scale(0.97);
+    }
+
+    .btn-fallback-photo {
+      background: rgba(2, 132, 199, 0.92);
+      color: #ffffff;
+      border: 1px solid #7dd3fc;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     /* Camera Controls */
@@ -206,7 +251,7 @@
       color: var(--accent-dark);
       font-size: 11px;
       font-weight: 800;
-      padding: 9px 4px;
+      padding: 10px 4px;
       border-radius: 9px;
       cursor: pointer;
       text-align: center;
@@ -235,6 +280,12 @@
       border-color: var(--danger);
     }
 
+    .ctrl-btn.photo-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
     /* Zoom Slider */
     .zoom-row {
       display: none;
@@ -255,7 +306,37 @@
       accent-color: var(--primary);
     }
 
-    /* Result Box (Kolom Khusus Hasil Baca) */
+    /* Diagnostik & Error */
+    .diag-bar {
+      margin-top: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 6px 9px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .status-msg {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--danger);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 9px 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      display: none;
+      line-height: 1.45;
+    }
+
+    /* Result Box */
     .meta-badges {
       display: flex;
       flex-wrap: wrap;
@@ -436,18 +517,6 @@
     .format-grid p {
       margin-bottom: 5px;
     }
-
-    .status-msg {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--danger);
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      padding: 8px 10px;
-      border-radius: 8px;
-      margin-top: 8px;
-      display: none;
-    }
   </style>
 </head>
 <body>
@@ -467,26 +536,38 @@
     <section class="card">
       <div class="card-header">
         <span>Pemindai Kamera Belakang</span>
-        <span id="camStateBadge" style="font-size:10px; color:#d97706;">● Menghubungkan...</span>
+        <span id="camStateBadge" style="font-size:10px; color:#d97706;">● Menyiapkan...</span>
       </div>
 
-      <div class="scanner-wrapper" onclick="if(!isScanning) startBackCamera(true);">
+      <div class="scanner-wrapper" id="scannerViewport">
         <video id="cameraPreview" playsinline webkit-playsinline autoplay muted></video>
+
+        <!-- Bingkai Bidik -->
         <div class="scan-overlay">
           <div class="scan-box">
             <div class="scan-laser"></div>
           </div>
-          <div class="scan-hint" id="scanHint">Menyiapkan kamera belakang otomatis...</div>
+          <div class="scan-hint" id="scanHint">Arahkan kamera belakang ke QR / Barcode</div>
+        </div>
+
+        <!-- Overlay Tombol Sentuh Langsung jika WebView Menahan Autoplay -->
+        <div class="tap-to-start-overlay" id="tapStartOverlay">
+          <button type="button" class="btn-big-cam" onclick="startCameraNow(event)">
+            &#128247; AKTIFKAN KAMERA LIVE
+          </button>
+          <label for="fileInput" class="btn-fallback-photo">
+            Atau Buka Kamera Foto Android
+          </label>
         </div>
       </div>
 
       <!-- Kontrol Kamera -->
       <div class="cam-controls">
-        <button type="button" class="ctrl-btn start" id="btnToggleCam" onclick="toggleCamera()">Mulai Scan</button>
+        <button type="button" class="ctrl-btn start" id="btnToggleCam" onclick="toggleCamera(event)">Mulai Scan</button>
         <button type="button" class="ctrl-btn" id="btnTorch" onclick="toggleTorch()">Senter: OFF</button>
         <button type="button" class="ctrl-btn" id="btnDpm" onclick="toggleDpmMode()">Mode DPM</button>
-        <label for="fileInput" class="ctrl-btn" style="margin:0; display:flex; align-items:center; justify-content:center;">
-          Scan Foto
+        <label for="fileInput" class="ctrl-btn photo-btn" style="margin:0; display:flex; align-items:center; justify-content:center;">
+          Kamera Foto
         </label>
         <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" onchange="scanFromFile(event)" />
       </div>
@@ -496,6 +577,12 @@
         <span>Zoom:</span>
         <input type="range" id="zoomSlider" min="1" max="5" step="0.1" value="1" oninput="setZoom(this.value)" />
         <span id="zoomVal">1.0x</span>
+      </div>
+
+      <!-- Bar Diagnostik WebView -->
+      <div class="diag-bar">
+        <span id="diagProto">Protokol: -</span>
+        <span id="diagCamApi">API Kamera: -</span>
       </div>
 
       <div id="camError" class="status-msg"></div>
@@ -558,20 +645,38 @@
     let videoStream = null;
     let videoTrack = null;
     let isScanning = false;
-    let isStarting = false;
+    let isRequestingCam = false;
     let torchOn = false;
     let dpmMode = false;
     let nativeDetector = null;
     let zxingReader = null;
     let scanTimer = null;
-    let autoRetryCount = 0;
-    const MAX_AUTO_RETRIES = 6;
     let lastScannedText = '';
     let lastScannedTime = 0;
     let detectedUrl = '';
     const HISTORY_KEY = 'adiresta_scanner_history_v1';
 
-    // Inisialisasi Mesin Pembaca (Native BarcodeDetector + ZXing Fallback)
+    function updateDiagnostics() {
+      const protoEl = document.getElementById('diagProto');
+      const apiEl = document.getElementById('diagCamApi');
+      const proto = window.location.protocol.replace(':', '').toUpperCase() || 'UNKNOWN';
+      const isSecure = window.isSecureContext ? 'Aman' : 'Lokal/Non-HTTPS';
+      protoEl.textContent = 'Protokol: ' + proto + ' (' + isSecure + ')';
+
+      const hasModern = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      const hasLegacy = !!(navigator.getUserMedia || navigator.webkitGetUserMedia);
+      if (hasModern) {
+        apiEl.textContent = 'WebRTC: Siap';
+        apiEl.style.color = '#059669';
+      } else if (hasLegacy) {
+        apiEl.textContent = 'WebRTC: Legacy';
+        apiEl.style.color = '#d97706';
+      } else {
+        apiEl.textContent = 'WebRTC: Tidak Didukung WebView';
+        apiEl.style.color = '#dc2626';
+      }
+    }
+
     async function initEngines() {
       const statusEl = document.getElementById('engineStatus');
       let engineLabels = [];
@@ -580,7 +685,7 @@
         try {
           const supported = await window.BarcodeDetector.getSupportedFormats();
           nativeDetector = new window.BarcodeDetector({ formats: supported });
-          engineLabels.push('Native Android (' + supported.length + ' format)');
+          engineLabels.push('Native (' + supported.length + ')');
         } catch (e) {
           try {
             nativeDetector = new window.BarcodeDetector();
@@ -599,141 +704,117 @@
         } catch (e) {}
       }
 
-      statusEl.textContent = engineLabels.length > 0 ? engineLabels.join(' + ') : 'Standard Scanner';
+      statusEl.textContent = engineLabels.length > 0 ? engineLabels.join(' + ') : 'Android Scanner';
     }
 
-    // Toggle Manual Tombol
-    async function toggleCamera() {
-      if (isScanning) {
-        stopCamera();
-      } else {
-        autoRetryCount = 0;
-        await startBackCamera(true);
+    function requestRawStream(constraints) {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        return navigator.mediaDevices.getUserMedia(constraints);
       }
+      const legacy = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia;
+      if (legacy) {
+        return new Promise((resolve, reject) => legacy.call(navigator, constraints, resolve, reject));
+      }
+      return Promise.reject(new Error('WebView tidak menyediakan akses getUserMedia.'));
     }
 
-    // Dapatkan Stream Kamera Belakang dengan Multi-Fallback untuk Android WebView
-    async function acquireBackCameraStream() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('WebView tidak mendukung getUserMedia (Aktifkan Camera Permission di Website 2 APK Builder).');
-      }
-
-      // Percobaan 1: Ideal environment + HD
+    async function getBestBackCameraStream() {
+      // 1. Coba kamera belakang standar tanpa paksaan resolusi
       try {
-        return await navigator.mediaDevices.getUserMedia({
+        return await requestRawStream({
           audio: false,
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          }
+          video: { facingMode: { ideal: 'environment' } }
         });
-      } catch (e1) {}
-
-      // Percobaan 2: Cari deviceId kamera belakang secara eksplisit via enumerateDevices
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = devices.filter(d => d.kind === 'videoinput');
-        const backCam = videoDevices.find(d => /back|rear|environment|belakang|0/i.test(d.label)) || videoDevices[videoDevices.length - 1];
-        if (backCam && backCam.deviceId) {
-          return await navigator.mediaDevices.getUserMedia({
+      } catch (err1) {
+        // 2. Fallback universal video: true
+        try {
+          return await requestRawStream({
             audio: false,
-            video: { deviceId: { exact: backCam.deviceId } }
+            video: true
           });
+        } catch (err2) {
+          throw err1 || err2;
         }
-      } catch (e2) {}
-
-      // Percobaan 3: Fallback paling universal untuk WebView Android lama
-      return await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: true
-      });
+      }
     }
 
-    async function startBackCamera(isManualTrigger = false) {
-      if (isScanning || isStarting) return;
-      isStarting = true;
+    // Fungsi utama pembuka kamera (dipanggil otomatis & saat gestur sentuhan)
+    async function startCameraNow(e) {
+      if (e) e.stopPropagation();
+      if (isScanning || isRequestingCam) return;
 
+      isRequestingCam = true;
       const errorEl = document.getElementById('camError');
       const badgeEl = document.getElementById('camStateBadge');
-      const hintEl = document.getElementById('scanHint');
+      const overlayEl = document.getElementById('tapStartOverlay');
 
-      if (isManualTrigger) {
-        errorEl.style.display = 'none';
-      }
-
+      errorEl.style.display = 'none';
       badgeEl.textContent = '● Membuka Kamera...';
       badgeEl.style.color = '#d97706';
 
       try {
-        videoStream = await acquireBackCameraStream();
+        const stream = await getBestBackCameraStream();
+        videoStream = stream;
+
         const videoEl = document.getElementById('cameraPreview');
-        videoEl.setAttribute('playsinline', 'true');
-        videoEl.setAttribute('webkit-playsinline', 'true');
+        videoEl.setAttribute('playsinline', '');
+        videoEl.setAttribute('webkit-playsinline', '');
+        videoEl.playsInline = true;
         videoEl.muted = true;
-        videoEl.srcObject = videoStream;
+        videoEl.autoplay = true;
+        videoEl.srcObject = stream;
 
-        // Tunggu metadata siap lalu paksa play dengan fallback event
-        await new Promise((resolve) => {
-          let settled = false;
-          const done = () => {
-            if (!settled) {
-              settled = true;
-              resolve();
-            }
-          };
-          videoEl.onloadedmetadata = () => {
-            videoEl.play().then(done).catch(done);
-          };
-          setTimeout(() => {
-            videoEl.play().then(done).catch(done);
-          }, 300);
-        });
+        // Paksa pemutaran video pada Android WebView
+        const playPromise = videoEl.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            videoEl.onloadedmetadata = () => videoEl.play().catch(() => {});
+          });
+        }
 
-        videoTrack = videoStream.getVideoTracks()[0];
+        videoTrack = stream.getVideoTracks()[0];
         setupCameraCapabilities(videoTrack);
 
         isScanning = true;
-        isStarting = false;
-        autoRetryCount = 0;
-        errorEl.style.display = 'none';
+        isRequestingCam = false;
+        overlayEl.style.display = 'none';
 
         document.getElementById('btnToggleCam').textContent = 'Stop Scan';
         document.getElementById('btnToggleCam').classList.remove('start');
         document.getElementById('btnToggleCam').classList.add('stop');
         badgeEl.textContent = '● Aktif Memindai';
         badgeEl.style.color = '#059669';
-        hintEl.textContent = dpmMode
-          ? 'Mode DPM Aktif (Kontras Tinggi untuk Part Logam)'
-          : 'Arahkan kamera belakang ke QR / Barcode';
 
         startDecodeLoop();
       } catch (err) {
-        isStarting = false;
+        isRequestingCam = false;
+        overlayEl.style.display = 'flex';
 
-        // Auto-retry otomatis jika WebView baru saja memberikan izin kamera saat startup
-        if (!isManualTrigger && autoRetryCount < MAX_AUTO_RETRIES) {
-          autoRetryCount++;
-          badgeEl.textContent = '● Menunggu Izin (' + autoRetryCount + '/' + MAX_AUTO_RETRIES + ')...';
-          hintEl.textContent = 'Menunggu izin kamera Android...';
-          setTimeout(() => startBackCamera(false), 750);
-          return;
-        }
+        const errName = err && err.name ? err.name : 'Blocked';
+        const errMsg = err && err.message ? err.message : 'Izin kamera ditahan WebView';
+
+        badgeEl.textContent = '● Menunggu Sentuhan';
+        badgeEl.style.color = '#dc2626';
 
         errorEl.innerHTML =
-          'Kamera belum aktif otomatis (' +
-          escapeHtml(err.message || 'Menunggu interaksi layar') +
-          '). Ketuk <b>Mulai Scan</b> atau gunakan <b>Scan Foto</b>.';
+          '<b>Status Kamera (' + escapeHtml(errName) + '):</b> ' + escapeHtml(errMsg) +
+          '<br>&#8226; Ketuk tombol hijau <b>AKTIFKAN KAMERA LIVE</b> di atas.' +
+          '<br>&#8226; Jika tetap diblokir WebView APK, gunakan tombol biru <b>Kamera Foto</b> (100% langsung membuka kamera Android).';
         errorEl.style.display = 'block';
-        badgeEl.textContent = '● Siap (Ketuk Mulai)';
-        badgeEl.style.color = '#dc2626';
-        hintEl.textContent = 'Ketuk tombol hijau "Mulai Scan" di bawah';
+      }
+    }
+
+    function toggleCamera(e) {
+      if (isScanning) {
+        stopCamera();
+      } else {
+        startCameraNow(e);
       }
     }
 
     function stopCamera() {
       isScanning = false;
-      isStarting = false;
+      isRequestingCam = false;
       if (scanTimer) {
         clearTimeout(scanTimer);
         scanTimer = null;
@@ -744,6 +825,8 @@
       }
       videoTrack = null;
       torchOn = false;
+
+      document.getElementById('tapStartOverlay').style.display = 'flex';
       document.getElementById('btnTorch').textContent = 'Senter: OFF';
       document.getElementById('btnTorch').classList.remove('active');
       document.getElementById('btnToggleCam').textContent = 'Mulai Scan';
@@ -804,7 +887,6 @@
         : 'Arahkan kamera belakang ke QR / Barcode';
     }
 
-    // Loop Pemindaian Otomatis Berkelanjutan
     async function startDecodeLoop() {
       if (!isScanning) return;
       const videoEl = document.getElementById('cameraPreview');
@@ -844,11 +926,11 @@
       }
 
       if (isScanning) {
-        scanTimer = setTimeout(startDecodeLoop, 180);
+        scanTimer = setTimeout(startDecodeLoop, 170);
       }
     }
 
-    // Pemindaian dari Galeri / Kamera Foto Sistem
+    // Jalur Kamera Foto Android Native (100% Bebas Blokir WebRTC)
     async function scanFromFile(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -876,14 +958,13 @@
           } catch (e) {}
         }
         if (!decoded) {
-          alert('Barcode atau QR Code tidak terdeteksi pada gambar tersebut. Coba foto lebih dekat dan jelas.');
+          alert('Barcode atau QR Code tidak terdeteksi pada foto tersebut. Coba foto lebih dekat dan jelas.');
         }
       };
       img.src = URL.createObjectURL(file);
       event.target.value = '';
     }
 
-    // Pemrosesan Hasil Pindaian
     function handleScanSuccess(rawText, formatLabel) {
       if (!rawText) return;
       const now = Date.now();
@@ -960,7 +1041,6 @@
       return '';
     }
 
-    // Buka Link Langsung Menggunakan Google Chrome Android
     function openInAndroidChrome(e) {
       if (e) e.preventDefault();
       if (!detectedUrl) return;
@@ -1023,4 +1103,119 @@
         CODABAR: 'Codabar',
         msi: 'MSI Plessey',
         rss_14: 'GS1 DataBar',
-        RSS_14: 'GS1 DataBar
+        RSS_14: 'GS1 DataBar',
+        rss_expanded: 'GS1 DataBar Expanded',
+        RSS_EXPANDED: 'GS1 DataBar Expanded'
+      };
+      return map[rawFmt] || rawFmt.toUpperCase().replace(/_/g, ' ');
+    }
+
+    function copyResult() {
+      const val = document.getElementById('resultOutput').value;
+      if (!val) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      } else {
+        const el = document.getElementById('resultOutput');
+        el.select();
+        document.execCommand('copy');
+      }
+      const btn = document.getElementById('btnCopy');
+      btn.textContent = '✓ Tersalin!';
+      setTimeout(() => {
+        btn.textContent = 'Salin Hasil';
+      }, 1500);
+    }
+
+    function clearResult() {
+      document.getElementById('resultOutput').value = '';
+      document.getElementById('badgeFormat').textContent = 'Format: -';
+      document.getElementById('badgeCategory').textContent = 'Kategori: -';
+      document.getElementById('badgeCategory').className = 'badge';
+      document.getElementById('scanTimestamp').textContent = 'Belum ada data';
+      document.getElementById('linkActionBox').style.display = 'none';
+      detectedUrl = '';
+      lastScannedText = '';
+    }
+
+    function saveToHistory(text, format, category, time) {
+      try {
+        let list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        list.unshift({ text, format, category, time });
+        if (list.length > 20) list = list.slice(0, 20);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        renderHistory();
+      } catch (e) {}
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        if (list.length === 0) {
+          container.innerHTML = '<div style="font-size:11.5px; color:#94a3b8; text-align:center; padding:8px;">Belum ada riwayat pindaian.</div>';
+          return;
+        }
+        container.innerHTML = list.map((item, idx) => `
+          <div class="history-item" onclick="loadHistoryItem(${idx})">
+            <div class="hist-top">
+              <span>${item.format} • ${item.category.replace('Kategori: ', '')}</span>
+              <span>${item.time}</span>
+            </div>
+            <div class="hist-val">${escapeHtml(item.text)}</div>
+          </div>
+        `).join('');
+      } catch (e) {}
+    }
+
+    function loadHistoryItem(idx) {
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        if (list[idx]) {
+          lastScannedText = '';
+          handleScanSuccess(list[idx].text, list[idx].format);
+        }
+      } catch (e) {}
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function (m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    }
+
+    // Inisialisasi saat aplikasi terbuka
+    window.addEventListener('load', async function () {
+      updateDiagnostics();
+      renderHistory();
+      await initEngines();
+
+      // Coba buka otomatis setelah WebView siap
+      setTimeout(() => {
+        startCameraNow();
+      }, 400);
+
+      // Pemicu gestur sentuhan sah (touchend/click) jika Android WebView menahan autoplay
+      const gestureUnlock = () => {
+        if (!isScanning && !isRequestingCam) {
+          startCameraNow();
+        }
+      };
+      document.addEventListener('touchend', gestureUnlock, { once: true });
+      document.addEventListener('click', gestureUnlock, { once: true });
+    });
+
+    // Hidupkan ulang kamera otomatis saat kembali dari dialog izin Android
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && !isScanning && !isRequestingCam) {
+        setTimeout(() => startCameraNow(), 300);
+      }
+    });
+  </script>
+</body>
+</html>
